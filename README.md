@@ -14,9 +14,11 @@ to this repository's root directory, which contains this README.
 .
 |-- README.md
 |-- final_statistics.xlsx
+|-- fixed_penalties_statistics.csv
 |-- instances/
 |   `-- p_ucp_u{units}_t{timesteps}_v{version}
 |-- results/
+|   |-- fixed_penalties/
 |   |-- fix_multiobj/
 |   |-- it_biobj_repair/
 |   |-- it_multiobj_repair/
@@ -74,11 +76,32 @@ to use the repository.
 
 ## Result files
 
-The six methods included in the workbook are `fix_multiobj`, `it_biobj_repair`,
+The seven methods included in the workbook are `fixed_penalties`, `fix_multiobj`, `it_biobj_repair`,
 `it_multiobj_repair`, `nelder_mead`, `nelder_mead_repair`, and
 `nelder_mead_random_repair`. Each method directory contains one result for each
 of the 185 instances. The directory `results/nelder_mead_random_repair_old/`
 contains historical results and is excluded from the workbook.
+
+The **Fixed penalties** baseline uses the instance-specific factors in Eq. (42)
+of the paper. Its 185 result files are in `results/fixed_penalties/`. Each file
+uses the 100 reads from the fifth hardware evaluation of the corresponding
+raw-state-guided Nelder–Mead run. This vector was specified before the search
+adapted. The metadata records the source archive, evaluation number, and
+provider-reported QPU access time in seconds.
+
+Within the standalone baseline, the sole evaluation has number 1. Its
+original and repaired selections each coincide across the overall,
+best-iteration and last-iteration scopes. `fixed_penalties_statistics.csv`
+gives one repaired-overall result per instance, including feasibility,
+unweighted cost, the Gurobi reference, absolute objective gap in percent,
+measured QPU time, estimated CPU time and their sum. Each JSON records the
+two estimates in seconds as `time_CPU_estimate` and `time_compute_total_estimate`.
+For each instance, the optimized raw-guided replay timed one group of five
+starting evaluations. The CPU estimate is the group's
+`evaluation_classical_seconds` divided by five. The combined estimate adds
+the provider's QPU time for call 5 of that instance. The CPU estimate spreads
+the first evaluation's QUBO cache build over five calls and excludes instance
+setup outside the evaluations and post-hoc repair for publication reporting.
 
 Heuristic result files follow this convention:
 
@@ -147,8 +170,8 @@ updates.
 
 ## Final statistics workbook
 
-`final_statistics.xlsx` contains one sheet, `Statistics`, with 1,110 data
-rows: one for each of the 185 retained instances and six included heuristic methods.
+`final_statistics.xlsx` contains one sheet, `Statistics`, with 1,295 data
+rows, one for each of the seven methods on each of the 185 retained instances.
 The workbook combines:
 
 - instance dimensions and constraint counts;
@@ -170,7 +193,7 @@ identical across methods for the same instance.
 All timing values are in seconds:
 
 - `time_embedding`: historical embedding time for the instance, shared across
-  the five hardware methods and zero for `nelder_mead_random_repair`;
+  the hardware methods and zero for `nelder_mead_random_repair`;
 - `time_CPU`: median classical-host processing time from the optimized timing
   replay, excluding external sampler waiting and campaign initialization;
 - `time_QPU`: historical provider-reported preparation and QPU execution time,
@@ -180,6 +203,12 @@ All timing values are in seconds:
   `time_CPU`;
 - `time_communication_overhead`: estimated communication overhead **per
   evaluation**, reported separately from `time_compute_total`.
+
+The `CPU_timing_basis` column identifies the timing used for each row.
+`Whole-run replay` denotes a timed search. For `fixed_penalties`,
+`Five-call mean` identifies the single-evaluation CPU estimate described above.
+Its `time_compute_total` adds that estimate to the measured QPU time for call 5.
+The baseline's postprocessing time is blank because it was not timed separately.
 
 For the hardware methods, the communication estimate averages positive
 observations of `(historical sampler wall time - provider-reported QPU time) /
